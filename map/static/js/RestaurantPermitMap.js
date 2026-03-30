@@ -48,7 +48,7 @@ export default function RestaurantPermitMap() {
     (sum, area) => sum + area.num_permits,
     0
   )
-  
+
   const maxNumPermits = currentYearData.reduce(
     (max, area) => Math.max(max, area.num_permits),
     0
@@ -64,24 +64,33 @@ export default function RestaurantPermitMap() {
 
 
   function getColor(percentageOfPermits) {
-    /**
-     * TODO: Use this function in setAreaInteraction to set a community 
-     * area's color using the communityAreaColors constant above
-     */
+    if ( percentageOfPermits <= 0.10 ) return communityAreaColors[0]
+    else if ( percentageOfPermits <= 0.25 ) return communityAreaColors[1]
+    else if ( percentageOfPermits <= 0.5 ) return communityAreaColors[2]
+    else return communityAreaColors[3]
   }
 
   function setAreaInteraction(feature, layer) {
-    /**
-     * TODO: Use the methods below to:
-     * 1) Shade each community area according to what percentage of 
-     * permits were issued there in the selected year
-     * 2) On hover, display a popup with the community area's raw 
-     * permit count for the year
-     */
-    layer.setStyle()
-    layer.on("", () => {
-      layer.bindPopup("")
+    const featureName = feature.properties.community
+    const featureData = currentYearData.find(
+      (area) => { return area.name === featureName } )
+    const featurePermits = featureData ? featureData.num_permits : 0
+    const weighedPercentage = featurePermits / maxNumPermits
+
+    layer.setStyle({
+      color: '#AAAAAA',
+      weight: 0.8,
+      fillColor: getColor(weighedPercentage),
+      fillOpacity: 0.35,
+    })
+    layer.on("mouseover", () => {
+      layer.bindPopup(
+        `${featureName}<br>Permit Count: ${featurePermits}`
+      )
       layer.openPopup()
+    })
+    layer.on("mouseout", () => {
+      layer.closePopup()
     })
   }
 
@@ -89,17 +98,15 @@ export default function RestaurantPermitMap() {
     <>
       <YearSelect filterVal={year} setFilterVal={setYear} />
       <p className="fs-4">
-        Restaurant permits issued this year: 
-        {yearPermits}
+        Restaurant permits issued this year: {yearPermits}
       </p>
       <p className="fs-4">
-        Maximum number of restaurant permits in a single area:
-        {maxNumPermits}
+        Maximum number of restaurant permits in a single area: {maxNumPermits}
       </p>
       <MapContainer
         id="restaurant-map"
-        center={[41.88, -87.62]}
-        zoom={10}
+        center={[41.83, -87.67]}
+        zoom={11}
       >
         <TileLayer
           attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
